@@ -363,3 +363,13 @@ def test_retry_only_idempotent_methods_on_bad_status():
         assert retry.is_retry("POST", status) is False
     # A normal 4xx is a real error, not transient — never retried.
     assert retry.is_retry("GET", 404) is False
+
+
+def test_default_headers_avoid_denied_emulator_fingerprint():
+    """Gateway denylist (~Dec 2026, issue #48): checkUserV2 fails with 1001
+    when the request carries the old emulator UA/device-name."""
+    ua = const.DEFAULT_HEADERS["user-agent"]
+    device = const.DEFAULT_HEADERS["device-name"]
+    assert "com.zeekr.global" not in ua, ua
+    assert "sdk_gphone64" not in device, device
+    assert "com.zeekr.overseas" in ua, ua
