@@ -481,6 +481,31 @@ class ZeekrClient:
 
         return vehicle_vtm_status_block.get("data", {})
 
+    def get_vehicle_car_fridge_status(self, vin: str) -> Dict[str, Any]:
+        """
+        Fetches the car fridge status for a specific vehicle.
+
+        Used by vehicles (e.g. the Zeekr X) whose factory fridge is reported
+        through ``carFridge`` instead of ``vtm``.
+        """
+        if not self.logged_in:
+            raise ZeekrException("Not logged in")
+
+        headers = self.logged_in_headers.copy()
+        headers["X-VIN"] = self._get_encrypted_vin(vin)
+
+        car_fridge_status_block = network.appSignedGet(
+            self,
+            f"{self.region_login_server}{const.VEHICLECARFRIDGESTATUS_URL}",
+            headers=headers,
+        )
+        if not car_fridge_status_block.get("success", False):
+            raise ZeekrException(
+                f"Failed to get vehicle car fridge status: {car_fridge_status_block}"
+            )
+
+        return car_fridge_status_block.get("data", {})
+
     def get_vehicle_charging_status(self, vin: str) -> Dict[str, Any]:
         """
         Fetches the charging status for a specific vehicle.
@@ -851,6 +876,12 @@ class Vehicle:
         Fetches the vehicle VTM status.
         """
         return self._client.get_vehicle_vtm_status(self.vin)
+
+    def get_car_fridge_status(self) -> Any:
+        """
+        Fetches the vehicle car fridge (carFridge) status.
+        """
+        return self._client.get_vehicle_car_fridge_status(self.vin)
 
     def get_charging_status(self) -> Any:
         """
